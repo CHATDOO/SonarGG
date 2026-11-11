@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Self-contained test runner (no NuGet test framework needed):
+      powershell -File tests\run_tests.ps1   (or: dotnet run with this project, -c Release)
+    Exit code = number of failed tests. Never installs the APO, never writes HKLM,
+    never touches audio services (install.ps1 / uninstall.ps1 are only run with -DryRun).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>SonarGG.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SonarGG.csproj" />
+  </ItemGroup>
+
+</Project>

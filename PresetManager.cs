@@ -16,9 +16,13 @@ public class PresetInfo
     public override string ToString() => Name;
 }
 
-public static class PresetManager
+// User microphone presets (incl. rxvoice settings) live in PresetManager.MicPresets.cs.
+public static partial class PresetManager
 {
-    private static readonly string DbPath = @"C:\ProgramData\SteelSeries\GG\apps\sonar\db\database.db";
+    /// <summary>When set (rxvoice mode), GG "noiseCancelingState" (enabled, 0..1) is routed here instead of ClearCast AI.</summary>
+    public static Action<bool, float>? NoiseCancelingHandler { get; set; }
+
+    private static readonly string DbPath =@"C:\ProgramData\SteelSeries\GG\apps\sonar\db\database.db";
 
     public static int VadToInt(string channel) => channel.ToLowerInvariant() switch
     {
@@ -159,7 +163,9 @@ public static class PresetManager
             {
                 bool enabled = nc.TryGetProperty("enabled", out var en) && en.GetBoolean();
                 float val = nc.TryGetProperty("value", out var v) ? (float)v.GetDouble() : 0.65f;
-                apo.SetClearCastAi(enabled, val);
+                // rxvoice is the default noise suppression; the SteelSeries ClearCast path is legacy.
+                if (NoiseCancelingHandler != null) NoiseCancelingHandler(enabled, val);
+                else apo.SetClearCastAi(enabled, val);
             }
 
             // Impact Noise

@@ -191,6 +191,9 @@ public partial class MainWindow : Window
                 }, DispatcherPriority.Render);
             };
 
+            // Suppression de bruit IA rxvoice (APO micro) : remplace ClearCast AI par défaut
+            InitRxVoice();
+
             // Initialisation du rack VST3 Microphone
             _vstHost.Initialize();
             _vstHost.VstRackChanged += RefreshVstRackUi;
@@ -229,6 +232,7 @@ public partial class MainWindow : Window
 
         _meterTimer.Stop();
         _appScanTimer.Stop();
+        DisposeRxVoice();
         _micEngine.Dispose();
         _peakMeter.Dispose();
         _hotkeyService.Dispose();
@@ -423,6 +427,7 @@ public partial class MainWindow : Window
             VuBarMedia.Height = Math.Clamp(_peakMeter.SmoothedMedia * maxH, 0, maxH);
             VuBarAux.Height = Math.Clamp(_peakMeter.SmoothedAux * maxH, 0, maxH);
             VuBarMic.Height = Math.Clamp(_peakMeter.SmoothedMic * maxH, 0, maxH);
+            RxRenderMeters();
         }
     }
 
@@ -1320,12 +1325,27 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>After a quick profile: keep SonarGG's gate/compressor off while rxvoice processes the mic.</summary>
+    private string RxAfterQuickProfile()
+    {
+        if (!_micEngine.IsRxVoiceActive) return "";
+        ChkNoiseGate.IsChecked = false;
+        ChkCompressor.IsChecked = false;
+        _micEngine.IsNoiseGateEnabled = false;
+        _micEngine.IsCompressorEnabled = false;
+        return "\n\n🌊 Suppression de bruit IA active : porte et compresseur de SonarGG laissés désactivés (pas de double traitement).";
+    }
+
     private void BtnPresetUserMix_Click(object sender, RoutedEventArgs e)
     {
-        ChkClearCastAi.IsChecked = true;
-        SliderClearCastAi.Value = 0.65;
-        if (TxtClearCastAiVal != null)
-            TxtClearCastAiVal.Text = "65%";
+        bool rx = ApplyRxQuickProfile(true, RxVoice.RxApo.PresetNormal, 0);
+        if (!rx)
+        {
+            ChkClearCastAi.IsChecked = true;
+            SliderClearCastAi.Value = 0.65;
+            if (TxtClearCastAiVal != null)
+                TxtClearCastAiVal.Text = "65%";
+        }
 
         ChkNoiseGate.IsChecked = true;
         SliderNoiseGate.Value = -45.7;
@@ -1339,9 +1359,10 @@ public partial class MainWindow : Window
 
         ChkHighPass.IsChecked = true;
 
-        _apo.SetClearCastAi(true, 0.65f);
+        if (!rx) _apo.SetClearCastAi(true, 0.65f);
         _apo.SetNoiseGate(true, -45.7f);
         _apo.SetCaptureCompressor(false, 0f);
+        string rxNote = RxAfterQuickProfile();
 
         // Si NVIDIA Broadcast est disponible, le sélectionner en entrée
         if (ComboInputDevice != null)
@@ -1358,11 +1379,11 @@ public partial class MainWindow : Window
         }
 
         MessageBox.Show("⭐ Profil 'Studio Pro' appliqué avec succès !\n\n" +
-            "• Réduction de bruit IA : ACTIVE (65%)\n" +
+            (rx ? "• Suppression de bruit IA : ACTIVE (Normal)\n" : "• Réduction de bruit IA : ACTIVE (65%)\n") +
             "• Noise Gate : ACTIF (-45.7 dB)\n" +
             "• Compresseur : DÉSACTIVÉ\n" +
             "• Coupe-bas 80Hz : ACTIF\n" +
-            "• Limiteur : ACTIF",
+            "• Limiteur : ACTIF" + rxNote,
             "Configuration Microphone Appliquée", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -1375,7 +1396,9 @@ public partial class MainWindow : Window
         _apo.SetNoiseGate(true, -44f);
         _apo.SetCaptureCompressor(true, -18f);
         _apo.SetCaptureHighPass(1.0f);
-        MessageBox.Show("Profil '🎙️ Voix Dynamique' activé :\nPorte -44dB, Compresseur -18dB, Coupe-bas 80Hz.", "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
+        bool rx = ApplyRxQuickProfile(true, RxVoice.RxApo.PresetNormal, 1); // voix Claire
+        MessageBox.Show("Profil '🎙️ Voix Dynamique' activé :\nPorte -44dB, Compresseur -18dB, Coupe-bas 80Hz." +
+            (rx ? "\nSuppression de bruit IA : Normal, voix Claire." : "") + RxAfterQuickProfile(), "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnPresetDiscord_Click(object sender, RoutedEventArgs e)
@@ -1387,7 +1410,9 @@ public partial class MainWindow : Window
         _apo.SetNoiseGate(true, -38f);
         _apo.SetCaptureCompressor(true, -14f);
         _apo.SetCaptureHighPass(1.0f);
-        MessageBox.Show("Profil '🎮 Discord Clear' activé :\nPorte -38dB (bloque claviers mécaniques), Compresseur rapide -14dB.", "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
+        bool rx = ApplyRxQuickProfile(true, RxVoice.RxApo.PresetFort, 0);
+        MessageBox.Show("Profil '🎮 Discord Clear' activé :\nPorte -38dB (bloque claviers mécaniques), Compresseur rapide -14dB." +
+            (rx ? "\nSuppression de bruit IA : Fort." : "") + RxAfterQuickProfile(), "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnPresetPodcast_Click(object sender, RoutedEventArgs e)
@@ -1399,7 +1424,9 @@ public partial class MainWindow : Window
         _apo.SetNoiseGate(true, -48f);
         _apo.SetCaptureCompressor(true, -22f);
         _apo.SetCaptureHighPass(1.0f);
-        MessageBox.Show("Profil '📻 Podcast Chaud' activé :\nDynamique douce, présence des basses préservée.", "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
+        bool rx = ApplyRxQuickProfile(true, RxVoice.RxApo.PresetLeger, 2); // voix Chaude
+        MessageBox.Show("Profil '📻 Podcast Chaud' activé :\nDynamique douce, présence des basses préservée." +
+            (rx ? "\nSuppression de bruit IA : Léger, voix Chaude." : "") + RxAfterQuickProfile(), "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnPresetBypass_Click(object sender, RoutedEventArgs e)
@@ -1410,7 +1437,16 @@ public partial class MainWindow : Window
         _apo.SetNoiseGate(false, -60f);
         _apo.SetCaptureCompressor(false, 0f);
         _apo.SetCaptureHighPass(0.0f);
-        MessageBox.Show("Effets désactivés : Signal brut du micro transmis directement (Bypass).", "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
+        bool rx = ApplyRxQuickProfile(false, RxVoice.RxApo.PresetNormal, 0);
+        if (rx && _micEngine.SetRxVoiceActive(false))
+        {
+            // leaving rxvoice mode must not restore the previous gate/compressor: bypass = raw signal
+            _micEngine.IsNoiseGateEnabled = false;
+            _micEngine.IsCompressorEnabled = false;
+            ChkNoiseGate.IsChecked = false;
+        }
+        MessageBox.Show("Effets désactivés : Signal brut du micro transmis directement (Bypass)." +
+            (rx ? "\nSuppression de bruit IA : désactivée (bypass)." : ""), "Profil Vocal", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void SliderSidetone_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

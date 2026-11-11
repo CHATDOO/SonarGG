@@ -25,6 +25,8 @@ public class MicrophoneEngine : IDisposable
 
     public bool IsRunning { get; private set; }
     public string CurrentCaptureDeviceId { get; private set; } = string.Empty;
+    /// <summary>When the capture stream was (re)opened (UTC). Used to decide the APO compat-mode offer.</summary>
+    public DateTime StartedAt { get; private set; } = DateTime.MinValue;
 
     // Paramètres DSP
     public float Volume { get; set; } = 1.0f;
@@ -40,6 +42,37 @@ public class MicrophoneEngine : IDisposable
 
     public bool IsSidetoneEnabled { get; set; } = false;
     public float SidetoneVolume { get; set; } = 0.5f;
+
+    // rxvoice APO: when it processes the physical mic, the stream captured here is already
+    // denoised/gated/compressed by Windows. Running our gate + compressor again would double
+    // process the voice, so they default to off while rxvoice is active (HPF stays optional).
+    private bool _rxVoiceActive;
+    private bool _savedGate, _savedComp;
+
+    public bool IsRxVoiceActive => _rxVoiceActive;
+
+    /// <summary>
+    /// Call when the rxvoice APO becomes active/inactive. Returns true if the gate/compressor
+    /// state changed (the UI should re-sync its checkboxes).
+    /// </summary>
+    public bool SetRxVoiceActive(bool active)
+    {
+        if (active == _rxVoiceActive) return false;
+        _rxVoiceActive = active;
+        if (active)
+        {
+            _savedGate = IsNoiseGateEnabled;
+            _savedComp = IsCompressorEnabled;
+            IsNoiseGateEnabled = false;
+            IsCompressorEnabled = false;
+        }
+        else
+        {
+            IsNoiseGateEnabled = _savedGate;
+            IsCompressorEnabled = _savedComp;
+        }
+        return true;
+    }
 
     // Filtre Passe-Haut 80Hz (Biquad Butterworth 2nd order)
     private float _hpX1 = 0, _hpX2 = 0, _hpY1 = 0, _hpY2 = 0;
@@ -133,6 +166,7 @@ public class MicrophoneEngine : IDisposable
                 _capture.DataAvailable += OnDataAvailable;
                 _capture.StartRecording();
                 IsRunning = true;
+                StartedAt = DateTime.UtcNow;
             }
             catch (Exception ex)
             {

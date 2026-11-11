@@ -106,6 +106,21 @@ L'exécutable compilé sera disponible dans :
 
 ---
 
+## 🌊 Suppression de bruit IA (rxvoice)
+
+L'onglet **Studio Micro** pilote **rxvoice**, notre propre moteur de suppression de bruit (DeepFilterNet3 + chaîne vocale : coupe-bas, porte douce, de-esser, EQ, compresseur, AGC, limiteur). Il s'installe comme effet audio Windows (APO) sur le micro physique : toutes les applications (Discord, OBS, jeux…) reçoivent la voix nettoyée. Il remplace par défaut le « ClearCast AI » de SteelSeries (ancien chemin réactivable avec `HKCU\Software\SonarGG\UseLegacyClearCast = 1`).
+
+- **Installer / Désinstaller** depuis l'interface (autorisation administrateur Windows). La désinstallation remet les réglages audio du micro exactement comme avant. Option « Retirer Blue VO!CE » (effet du fabricant sauvegardé puis restauré).
+- Si l'effet ne se charge pas, l'interface propose le **mode compatibilité** (emplacement SFX).
+- Réglages appliqués en direct (mémoire partagée `Global\rxvoice_apo_v1`) et enregistrés dans `%ProgramData%\rxvoice-apo\settings.txt` ; les réglages SonarGG « Mes réglages » les incluent.
+- Pendant que rxvoice traite le micro, la porte anti-bruit et le compresseur internes de SonarGG sont désactivés (pas de double traitement).
+
+**Compilation** : les binaires rxvoice ne sont pas dans ce dépôt. Le build copie `..\rxvoice\apo\` (ou `-p:RxVoiceApoDir=<chemin>`) dans `drivers\rxvoice\` ; sans eux, SonarGG se compile sans le moteur. Tests : `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (n'installe rien, scripts en `-DryRun` uniquement).
+
+**Licences** : rxvoice est sous MIT OU Apache-2.0. Il embarque **DeepFilterNet** (modèle et bibliothèque libDF, © Hendrik Schröter) sous double licence **MIT / Apache-2.0** ; les textes sont copiés dans `drivers\rxvoice\licenses\`.
+
+---
+
 ## 📄 Licence
 
 Ce projet est sous licence [MIT](LICENSE).

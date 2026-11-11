@@ -542,6 +542,66 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- rxvoice: big on/off switch -->
+        <Style TargetType="ToggleButton" x:Key="SwitchToggle">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="64"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <Border x:Name="track" CornerRadius="16" Background="#1D2333" BorderBrush="#2D374D" BorderThickness="1"/>
+                            <Ellipse x:Name="knob" Width="24" Height="24" Fill="#94A3B8" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="#FF5500"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="#FF7022"/>
+                                <Setter TargetName="knob" Property="Fill" Value="#FFFFFF"/>
+                                <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="knob" Property="Margin" Value="0,0,4,0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- rxvoice: segmented control (RadioButtons in a horizontal StackPanel) -->
+        <Style TargetType="RadioButton" x:Key="SegmentRadio">
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="MinWidth" Value="88"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="seg" Background="#141824" BorderBrush="#252F42" BorderThickness="1" CornerRadius="7" Padding="14,7" Margin="0,0,4,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="seg" Property="BorderBrush" Value="#FF6A00"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="seg" Property="Background" Value="#291811"/>
+                                <Setter TargetName="seg" Property="BorderBrush" Value="#FF5500"/>
+                                <Setter Property="Foreground" Value="#FF5500"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <!-- Main Container -->
@@ -952,8 +1012,193 @@
                                 <TextBlock Text="🎙️ Chaine Vocale Studio &amp; Rack de Plugins VST3" FontSize="16" FontWeight="Bold" Foreground="#E2E8F0" Margin="0,0,0,4"/>
                                 <TextBlock Text="Traitement DSP Hardware haute fidélité (0.1 ms) · Réduction de bruit IA · Hébergement de plugins VST3 pour microphone." Foreground="#94A3B8" Margin="0,0,0,16"/>
 
-                                <!-- 1. AI NOISE REDUCTION CARD -->
-                                <Border Background="#141824" BorderBrush="#212839" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,0,14" Effect="{StaticResource CardShadow}">
+                                <!-- 1. RXVOICE AI NOISE SUPPRESSION CARD (default; replaces ClearCast AI) -->
+                                <Border x:Name="RxVoiceCard" Background="#141824" BorderBrush="#212839" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,0,14" Effect="{StaticResource CardShadow}">
+                                    <StackPanel>
+                                        <!-- Header + big switch -->
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="🌊 SUPPRESSION DE BRUIT IA" FontWeight="Bold" Foreground="#FFFFFF" FontSize="15"/>
+                                                <TextBlock Text="Moteur rxvoice (DeepFilterNet3) appliqué directement au micro Windows : Discord, OBS, jeux… reçoivent tous la voix nettoyée." FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,2,12,0"/>
+                                            </StackPanel>
+                                            <ToggleButton x:Name="TglRxVoice" Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center" Checked="TglRxVoice_Changed" Unchecked="TglRxVoice_Changed" ToolTip="Activer / désactiver la suppression de bruit IA"/>
+                                        </Grid>
+
+                                        <!-- Status line -->
+                                        <Border Background="#10141F" BorderBrush="#1C2436" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,12">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse x:Name="RxStatusDot" Width="8" Height="8" Fill="#64748B" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="TxtRxStatus" Text="Recherche du moteur…" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Install / uninstall -->
+                                        <Border x:Name="PanelRxInstall" Background="#10141F" BorderBrush="#1C2436" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock x:Name="TxtRxInstallHint" Text="La suppression de bruit s'installe une fois sur le micro sélectionné (onglet Périphériques). Windows demandera l'autorisation administrateur, le son sera coupé quelques secondes." FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                                <CheckBox x:Name="ChkRxRemoveVendor" IsChecked="True" Margin="0,0,0,10" Foreground="#E2E8F0" FontSize="11">
+                                                    <TextBlock Text="Retirer Blue VO!CE (recommandé) — l'effet du fabricant est sauvegardé et remis à la désinstallation" TextWrapping="Wrap" Foreground="#E2E8F0"/>
+                                                </CheckBox>
+                                                <WrapPanel>
+                                                    <Button x:Name="BtnRxInstall" Content="⬇️ Installer la suppression de bruit" Style="{StaticResource PrimaryButton}" Padding="14,7" Margin="0,0,8,6" Click="BtnRxInstall_Click"/>
+                                                    <Button x:Name="BtnRxCompat" Content="🛠️ Essayer le mode compatibilité" Style="{StaticResource PrimaryButton}" Background="#B45309" Padding="14,7" Margin="0,0,8,6" Click="BtnRxCompat_Click" Visibility="Collapsed" ToolTip="Réinstalle l'effet à un autre emplacement de la chaîne audio Windows (SFX)"/>
+                                                    <Button x:Name="BtnRxOpenMic" Content="🎤 Ouvrir le micro (test 10 s)" Style="{StaticResource ActionButton}" Padding="10,6" Margin="0,0,8,6" Click="BtnRxOpenMic_Click" Visibility="Collapsed"/>
+                                                    <Button x:Name="BtnRxPreview" Content="🔍 Aperçu (ne modifie rien)" Style="{StaticResource ActionButton}" Padding="10,6" Margin="0,0,8,6" Click="BtnRxPreview_Click"/>
+                                                    <Button x:Name="BtnRxUninstall" Content="🗑️ Désinstaller" Style="{StaticResource ActionButton}" Padding="10,6" Margin="0,0,8,6" Click="BtnRxUninstall_Click" Visibility="Collapsed"/>
+                                                </WrapPanel>
+                                                <ProgressBar x:Name="RxInstallProgress" IsIndeterminate="True" Height="3" Margin="0,4,0,4" Visibility="Collapsed" Foreground="#FF5500" Background="#1D2333" BorderThickness="0"/>
+                                                <TextBlock x:Name="TxtRxInstallLog" FontSize="10" Foreground="#64748B" TextWrapping="Wrap" FontFamily="Consolas" Visibility="Collapsed"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Main controls (enabled once installed) -->
+                                        <StackPanel x:Name="PanelRxControls">
+                                            <TextBlock Text="Force" FontWeight="Bold" Foreground="#E2E8F0" Margin="0,0,0,6"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                <RadioButton x:Name="RbRxLeger" GroupName="RxPreset" Style="{StaticResource SegmentRadio}" Content="Léger" Tag="0" Checked="RbRxPreset_Checked"/>
+                                                <RadioButton x:Name="RbRxNormal" GroupName="RxPreset" Style="{StaticResource SegmentRadio}" Content="Normal" Tag="1" Checked="RbRxPreset_Checked"/>
+                                                <RadioButton x:Name="RbRxFort" GroupName="RxPreset" Style="{StaticResource SegmentRadio}" Content="Fort" Tag="2" Checked="RbRxPreset_Checked"/>
+                                            </StackPanel>
+
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Réduction max du bruit" Foreground="#CBD5E1" VerticalAlignment="Center" FontSize="12"/>
+                                                <Slider x:Name="SliderRxAtten" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" ValueChanged="SliderRxAtten_ValueChanged"/>
+                                                <TextBlock x:Name="TxtRxAtten" Grid.Column="2" Text="40 dB" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold" Foreground="#FF5500"/>
+                                            </Grid>
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Compression de la voix" Foreground="#CBD5E1" VerticalAlignment="Center" FontSize="12"/>
+                                                <Slider x:Name="SliderRxComp" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" ValueChanged="SliderRxComp_ValueChanged"/>
+                                                <TextBlock x:Name="TxtRxComp" Grid.Column="2" Text="—" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold" Foreground="#00B4D8"/>
+                                            </Grid>
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Volume de sortie" Foreground="#CBD5E1" VerticalAlignment="Center" FontSize="12"/>
+                                                <Slider x:Name="SliderRxGain" Grid.Column="1" Minimum="-24" Maximum="24" SmallChange="0.5" LargeChange="3" ValueChanged="SliderRxGain_ValueChanged"/>
+                                                <TextBlock x:Name="TxtRxGain" Grid.Column="2" Text="0 dB" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                            </Grid>
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox x:Name="ChkRxAgc" Content="Niveau automatique" Foreground="#CBD5E1" VerticalAlignment="Center" FontSize="12" Checked="ChkRxAgc_Changed" Unchecked="ChkRxAgc_Changed" ToolTip="AGC : remonte une voix trop faible vers le niveau cible"/>
+                                                <Slider x:Name="SliderRxAgcTarget" Grid.Column="1" Minimum="-40" Maximum="-10" SmallChange="1" LargeChange="3" ValueChanged="SliderRxAgcTarget_ValueChanged"/>
+                                                <TextBlock x:Name="TxtRxAgcTarget" Grid.Column="2" Text="-20 dB" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                            </Grid>
+
+                                            <TextBlock Text="Couleur de voix" FontWeight="Bold" Foreground="#E2E8F0" Margin="0,4,0,6"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                                <RadioButton x:Name="RbRxEq0" GroupName="RxEq" Style="{StaticResource SegmentRadio}" Content="Neutre" Tag="0" Checked="RbRxEq_Checked"/>
+                                                <RadioButton x:Name="RbRxEq1" GroupName="RxEq" Style="{StaticResource SegmentRadio}" Content="Clair" Tag="1" Checked="RbRxEq_Checked"/>
+                                                <RadioButton x:Name="RbRxEq2" GroupName="RxEq" Style="{StaticResource SegmentRadio}" Content="Chaud" Tag="2" Checked="RbRxEq_Checked"/>
+                                                <RadioButton x:Name="RbRxEq3" GroupName="RxEq" Style="{StaticResource SegmentRadio}" Content="Radio" Tag="3" Checked="RbRxEq_Checked"/>
+                                            </StackPanel>
+
+                                            <WrapPanel Margin="0,0,0,12">
+                                                <CheckBox x:Name="ChkRxExpander" Content="Porte douce (coupe les bruits entre les phrases)" Foreground="#CBD5E1" FontSize="12" Margin="0,0,18,4" Checked="ChkRxExpander_Changed" Unchecked="ChkRxExpander_Changed"/>
+                                                <CheckBox x:Name="ChkRxDeesser" Content="De-esser (adoucit les « s »)" Foreground="#CBD5E1" FontSize="12" Margin="0,0,18,4" Checked="ChkRxDeesser_Changed" Unchecked="ChkRxDeesser_Changed"/>
+                                            </WrapPanel>
+
+                                            <!-- Live meters -->
+                                            <Border Background="#10141F" BorderBrush="#1C2436" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="80"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="20"/>
+                                                        <RowDefinition Height="20"/>
+                                                        <RowDefinition Height="20"/>
+                                                        <RowDefinition Height="20"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Text="Entrée micro" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                    <Border Grid.Column="1" Height="6" CornerRadius="3" Background="#1D2333" VerticalAlignment="Center"/>
+                                                    <Border Grid.Column="1" Height="6" CornerRadius="3" Background="#64748B" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
+                                                        <Border.RenderTransform><ScaleTransform x:Name="RxScaleIn" ScaleX="0"/></Border.RenderTransform>
+                                                    </Border>
+                                                    <TextBlock x:Name="TxtRxIn" Grid.Column="2" Text="—" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+                                                    <TextBlock Grid.Row="1" Text="Sortie (voix)" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                    <Border Grid.Row="1" Grid.Column="1" Height="6" CornerRadius="3" Background="#1D2333" VerticalAlignment="Center"/>
+                                                    <Border Grid.Row="1" Grid.Column="1" Height="6" CornerRadius="3" Background="#10B981" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
+                                                        <Border.RenderTransform><ScaleTransform x:Name="RxScaleOut" ScaleX="0"/></Border.RenderTransform>
+                                                    </Border>
+                                                    <TextBlock x:Name="TxtRxOut" Grid.Row="1" Grid.Column="2" Text="—" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+                                                    <TextBlock Grid.Row="2" Text="Bruit retiré" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                    <Border Grid.Row="2" Grid.Column="1" Height="6" CornerRadius="3" Background="#1D2333" VerticalAlignment="Center"/>
+                                                    <Border Grid.Row="2" Grid.Column="1" Height="6" CornerRadius="3" Background="#6366F1" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
+                                                        <Border.RenderTransform><ScaleTransform x:Name="RxScaleNs" ScaleX="0"/></Border.RenderTransform>
+                                                    </Border>
+                                                    <TextBlock x:Name="TxtRxNs" Grid.Row="2" Grid.Column="2" Text="—" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+                                                    <TextBlock Grid.Row="3" Text="Réduction de gain" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                    <Border Grid.Row="3" Grid.Column="1" Height="6" CornerRadius="3" Background="#1D2333" VerticalAlignment="Center"/>
+                                                    <Border Grid.Row="3" Grid.Column="1" Height="6" CornerRadius="3" Background="#00B4D8" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
+                                                        <Border.RenderTransform><ScaleTransform x:Name="RxScaleGr" ScaleX="0"/></Border.RenderTransform>
+                                                    </Border>
+                                                    <TextBlock x:Name="TxtRxGr" Grid.Row="3" Grid.Column="2" Text="—" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+                                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,6,0,0">
+                                                        <Ellipse x:Name="RxVoiceDot" Width="9" Height="9" Fill="#1D2333" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="TxtRxVoice" Text="Voix : —" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Expert mode: every rxvoice parameter (built in code from the rxvoice table) -->
+                                            <Expander x:Name="ExpRxExpert" Header="Mode expert (tous les paramètres)" Foreground="#E2E8F0" Margin="0,0,0,10" Expanded="ExpRxExpert_Expanded">
+                                                <StackPanel Margin="0,8,0,0">
+                                                    <Grid Margin="0,0,0,8">
+                                                        <TextBlock x:Name="TxtRxParamSource" FontSize="10" Foreground="#64748B" VerticalAlignment="Center"/>
+                                                        <Button x:Name="BtnRxResetAll" Content="↺ Tout réinitialiser (garder la force)" Style="{StaticResource ActionButton}" Padding="8,4" HorizontalAlignment="Right" Click="BtnRxResetAll_Click"/>
+                                                    </Grid>
+                                                    <StackPanel x:Name="PanelRxExpert"/>
+                                                </StackPanel>
+                                            </Expander>
+
+                                            <!-- SonarGG presets (store rxvoice + SonarGG mic DSP) -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Mes réglages :" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                <ComboBox x:Name="ComboMicPresets" Grid.Column="1" SelectionChanged="ComboMicPresets_SelectionChanged"/>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+                                                    <Button x:Name="BtnMicPresetSave" Content="💾 Enregistrer…" Style="{StaticResource ActionButton}" Padding="10,5" Margin="0,0,6,0" Click="BtnMicPresetSave_Click"/>
+                                                    <Button x:Name="BtnMicPresetDelete" Content="🗑️" Style="{StaticResource ActionButton}" Padding="8,5" Click="BtnMicPresetDelete_Click" ToolTip="Supprimer ce réglage"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 1b. LEGACY: SteelSeries ClearCast AI (hidden unless HKCU\Software\SonarGG\UseLegacyClearCast = 1) -->
+                                <Border x:Name="LegacyClearCastCard" Visibility="Collapsed" Background="#141824" BorderBrush="#212839" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,0,14" Effect="{StaticResource CardShadow}">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,14">
                                             <Grid.ColumnDefinitions>
@@ -985,6 +1230,9 @@
                                 <Border Background="#141824" BorderBrush="#212839" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,0,14" Effect="{StaticResource CardShadow}">
                                     <StackPanel>
                                         <TextBlock Text="⚙️ Traitement Vocal Direct (Noise Gate &amp; Dynamique)" FontWeight="Bold" Foreground="#FFFFFF" FontSize="14" Margin="0,0,0,14"/>
+                                        <Border x:Name="BannerRxDoubleProcessing" Visibility="Collapsed" Background="#1A1F3A" BorderBrush="#6366F1" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,14">
+                                            <TextBlock Text="🌊 La suppression de bruit IA est active : la porte anti-bruit et le compresseur de SonarGG ont été désactivés pour éviter un double traitement (le coupe-bas reste au choix). Vous pouvez les réactiver si besoin." FontSize="11" Foreground="#C7D2FE" TextWrapping="Wrap"/>
+                                        </Border>
 
                                         <!-- 1. Noise Gate -->
                                         <Grid Margin="0,0,0,14">

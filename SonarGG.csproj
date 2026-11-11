@@ -36,6 +36,42 @@
     <Page Include="App.xaml" />
   </ItemGroup>
 
+  <!-- Unit tests live in their own project (tests\SonarGG.Tests). -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!--
+    rxvoice mic noise-suppression APO, bundled into <output>\drivers\rxvoice\ so the UI can
+    install/uninstall it (install.ps1 / uninstall.ps1 resolve bin\ and rxapo_common.ps1 next to themselves).
+    Source: the rxvoice repo built locally (apo\build.cmd). Override with -p:RxVoiceApoDir=<path to rxvoice\apo>.
+    The binaries are not committed to this repository.
+  -->
+  <PropertyGroup>
+    <RxVoiceApoDir Condition="'$(RxVoiceApoDir)' == ''">$(MSBuildProjectDirectory)\..\rxvoice\apo</RxVoiceApoDir>
+    <RxVoiceRootDir>$(RxVoiceApoDir)\..</RxVoiceRootDir>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(RxVoiceApoDir)\bin\rxvoice_apo.dll')">
+    <None Include="$(RxVoiceApoDir)\install.ps1;$(RxVoiceApoDir)\uninstall.ps1;$(RxVoiceApoDir)\rxapo_common.ps1;$(RxVoiceApoDir)\README.md">
+      <Link>drivers\rxvoice\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+    <None Include="$(RxVoiceApoDir)\bin\rxvoice_apo.dll;$(RxVoiceApoDir)\bin\rxapo-ctl.exe">
+      <Link>drivers\rxvoice\bin\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+    <None Include="$(RxVoiceRootDir)\third_party\DeepFilterNet\LICENSE-MIT;$(RxVoiceRootDir)\third_party\DeepFilterNet\LICENSE-APACHE" Condition="Exists('$(RxVoiceRootDir)\third_party\DeepFilterNet\LICENSE-MIT')">
+      <Link>drivers\rxvoice\licenses\DeepFilterNet-%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+  </ItemGroup>
+  <Target Name="RxVoiceBundleNotice" BeforeTargets="Build" Condition="!Exists('$(RxVoiceApoDir)\bin\rxvoice_apo.dll')">
+    <Message Importance="high" Text="rxvoice: $(RxVoiceApoDir)\bin\rxvoice_apo.dll introuvable - SonarGG est construit sans le moteur de suppression de bruit (drivers\rxvoice absent)." />
+  </Target>
+
   <ItemGroup>
     <Reference Include="SonarAPOSettingsControl">
       <HintPath>lib\Interop.SonarAPOSettingsControl.dll</HintPath>
