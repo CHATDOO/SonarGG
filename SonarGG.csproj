@@ -71,12 +71,4 @@
   <Target Name="RxVoiceBundleNotice" BeforeTargets="Build" Condition="!Exists('$(RxVoiceApoDir)\bin\rxvoice_apo.dll')">
     <Message Importance="high" Text="rxvoice: $(RxVoiceApoDir)\bin\rxvoice_apo.dll introuvable - SonarGG est construit sans le moteur de suppression de bruit (drivers\rxvoice absent)." />
   </Target>
-
-  <ItemGroup>
-    <Reference Include="SonarAPOSettingsControl">
-      <HintPath>lib\Interop.SonarAPOSettingsControl.dll</HintPath>
-      <EmbedInteropTypes>false</EmbedInteropTypes>
-    </Reference>
-  </ItemGroup>
-
 </Project>

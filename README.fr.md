@@ -83,13 +83,14 @@
 
 ### Option 1 : Exécutable Pré-compilé (Recommandé)
 1. Téléchargez la dernière version `SonarGG.exe` ou `SonarGG-Windows-x64.zip` depuis les [Releases GitHub](https://github.com/CHATDOO/SonarGG/releases/latest).
-2. Lancez `SonarGG.exe`. Aucune installation n'est requise.
+2. Lancez `SonarGG.exe`. Aucune installation n'est requise (le mixer utilise la pile audio locale SteelSeries GG / Sonar et nécessite le .NET 8 Desktop Runtime).
 
 ### Option 2 : Compilation depuis les Sources
 
 #### Prérequis
 - **Windows 10 / 11 (64-bit)**
 - **[.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**
+- **SteelSeries GG / Sonar** installé localement (SonarGG pilote son driver audio et les réglages APO ; les interfaces COM nécessaires sont déclarées dans `SonarInterop.cs`, aucune DLL tierce n'est redistribuée)
 
 #### Compilation
 ```powershell

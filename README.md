@@ -83,13 +83,14 @@
 
 ### Option 1: Pre-built Executable (Recommended)
 1. Download the latest `SonarGG.exe` or `SonarGG-Windows-x64.zip` from [Releases](https://github.com/CHATDOO/SonarGG/releases/latest).
-2. Run `SonarGG.exe`. No installation required.
+2. Run `SonarGG.exe`. No installation is required (the mixer uses the local SteelSeries GG / Sonar audio stack and needs the .NET 8 Desktop Runtime).
 
 ### Option 2: Build from Source
 
 #### Prerequisites
 - **Windows 10 / 11 (64-bit)**
 - **[.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**
+- **SteelSeries GG / Sonar** installed locally (SonarGG drives its audio driver and APO settings; the required COM interfaces are declared in `SonarInterop.cs`, no vendor DLL is redistributed)
 
 #### Building
 ```powershell
@@ -112,6 +113,21 @@ The compiled binary will be located at:
 - **Audio Routing**: Windows Core Audio API (WASAPI) via `NAudio`
 - **Low-Latency Processing**: Double-buffered floating-point DSP pipeline
 - **Configuration**: Local SQLite database (`Microsoft.Data.Sqlite`)
+
+---
+
+## 🧠 AI Noise Suppression (rxvoice)
+
+The **Studio Mic** tab drives **rxvoice**, our own noise-suppression engine (DeepFilterNet3 + voice chain: high-pass, soft expander, de-esser, EQ, compressor, AGC, limiter). It installs as a Windows audio effect (APO) on the physical microphone, so every application (Discord, OBS, games...) receives the cleaned voice. By default it replaces SteelSeries "ClearCast AI" (the legacy path remains available with `HKCU\Software\SonarGG\UseLegacyClearCast = 1`).
+
+- **Install / uninstall** from the UI (requests Windows administrator elevation). Uninstalling restores the microphone's original audio settings exactly. Optional "Remove Blue VO!CE" (the vendor effect is backed up, then restored).
+- If the effect does not load, the UI offers a **compatibility mode** (SFX slot).
+- Settings are applied live (shared memory `Global\rxvoice_apo_v1`) and persisted to `%ProgramData%\rxvoice-apo\settings.txt`; SonarGG's "My Presets" include them.
+- While rxvoice processes the microphone, SonarGG's internal noise gate and compressor are disabled (no double processing).
+
+**Building with rxvoice**: the rxvoice binaries are not stored in this repository. The build copies `..\rxvoice\apo\` (override with `-p:RxVoiceApoDir=<path>`) into `drivers\rxvoice\`; without them SonarGG still builds, just without the AI engine. Tests: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (installs nothing; installer scripts run in `-DryRun` only).
+
+**Licenses**: rxvoice is dual-licensed MIT OR Apache-2.0. It embeds **DeepFilterNet** (model and libDF library, © Hendrik Schröter) under MIT / Apache-2.0; the license texts are copied to `drivers\rxvoice\licenses\`.
 
 ---
 

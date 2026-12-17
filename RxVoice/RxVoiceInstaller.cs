@@ -97,7 +97,7 @@ public static class RxVoiceInstaller
     {
         string dir = Path.Combine(Path.GetTempPath(), "SonarGG");
         Directory.CreateDirectory(dir);
-        return Path.Combine(dir, $"rxvoice_{kind}_{DateTime.Now:yyyyMMdd_HHmmss}.log");
+        return Path.Combine(dir, $"rxvoice_{kind}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid().ToString("N")[..6]}.log");
     }
 
     /// <summary>Runs install.ps1. Elevated unless DryRun.</summary>
