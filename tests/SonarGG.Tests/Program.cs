@@ -772,6 +772,11 @@ internal static unsafe class Program
                     rx.InstalledProbe = () => true;
                     rx.Apply(new RxVoiceSettings { Preset = 2 });
                     rx.SetParam(RxVoiceParams.EqPreset, 1);
+                    // MainWindow layout can take seconds on CI runners: refresh the APO heartbeat
+                    // and pin the clock so the 2 s freshness window cannot expire mid-test.
+                    apo.Beat();
+                    ulong frozen = (ulong)RxApo.GetTickCount64();
+                    rx.Clock = () => frozen;
                     Call(w, "RxSlowPoll");
                     SetField(w, "_rxStatus", rx.ReadStatus());
                     Call(w, "RxSyncControls", true);
