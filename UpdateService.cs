@@ -27,7 +27,15 @@ public class UpdateInfo
 /// </summary>
 public static class UpdateService
 {
-    public static readonly Version CurrentVersion = new(1, 0, 0);
+    // Single source of truth: <Version> and <AssemblyVersion> in SonarGG.csproj (Major.Minor.Build).
+    public static readonly Version CurrentVersion = GetCurrentVersion();
+
+    private static Version GetCurrentVersion()
+    {
+        Version? v = typeof(UpdateService).Assembly.GetName().Version;
+        return v is null ? new Version(1, 1, 0) : new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
+    }
+
     public static readonly string RepoOwner = "CHATDOO";
     public static readonly string RepoName = "SonarGG";
 

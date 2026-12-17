@@ -30,3 +30,6 @@ $RECYCLE.BIN/
 
 ## Local Drivers backup
 drivers/
+
+## Local publish output (dotnet publish -o publish)
+publish/

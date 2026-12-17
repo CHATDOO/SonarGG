@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 jobs:
   build-and-release:
@@ -12,31 +13,67 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout SonarGG
         uses: actions/checkout@v4
+
+      - name: Checkout rxvoice (AI mic engine)
+        uses: actions/checkout@v4
+        with:
+          repository: CHATDOO/rxvoice
+          ref: main
+          path: rxvoice-src
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Restore Dependencies
-        run: dotnet restore SonarGG.csproj -r win-x64
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Build SonarGG in Release Mode
-        run: dotnet publish SonarGG.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rxvoice-src
+
+      - name: Build rxvoice static library (DeepFilterNet3, static CRT, mimalloc)
+        working-directory: rxvoice-src
+        run: cargo build --release -p rxvoice --features mimalloc
+
+      - name: Build rxvoice Windows APO
+        shell: cmd
+        run: rxvoice-src\apo\build.cmd
+
+      - name: Publish SonarGG (bundled rxvoice APO)
+        run: dotnet publish SonarGG.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:RxVoiceApoDir=${{ github.workspace }}\rxvoice-src\apo -o publish
+
+      - name: Verify rxvoice bundle
+        shell: pwsh
+        run: |
+          $need = @(
+            'publish/SonarGG.exe',
+            'publish/drivers/rxvoice/install.ps1',
+            'publish/drivers/rxvoice/uninstall.ps1',
+            'publish/drivers/rxvoice/bin/rxvoice_apo.dll',
+            'publish/drivers/rxvoice/bin/rxapo-ctl.exe',
+            'publish/drivers/rxvoice/licenses/DeepFilterNet-LICENSE-MIT',
+            'publish/drivers/rxvoice/licenses/DeepFilterNet-LICENSE-APACHE'
+          )
+          foreach ($f in $need) {
+            if (-not (Test-Path $f)) { throw "Missing $f" }
+          }
 
       - name: Create Zip Archive
         shell: pwsh
-        run: |
-          Compress-Archive -Path publish/* -DestinationPath publish/SonarGG-Windows-x64.zip
+        run: Compress-Archive -Path publish/* -DestinationPath SonarGG-Windows-x64.zip
 
       - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
             publish/SonarGG.exe
-            publish/SonarGG-Windows-x64.zip
+            SonarGG-Windows-x64.zip
           generate_release_notes: true
           draft: false
           prerelease: false
