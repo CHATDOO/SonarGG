@@ -3,6 +3,7 @@
 > **Table de Mixage Virtuelle Haute Performance, Routage par Application & Suite DSP pour Windows**  
 > *Moteur audio natif C# ultra-faible latence conçu pour les joueurs, streamers et créateurs.*
 
+[![CI](https://github.com/CHATDOO/SonarGG/actions/workflows/ci.yml/badge.svg)](https://github.com/CHATDOO/SonarGG/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/CHATDOO/SonarGG?color=00c853&label=Derni%C3%A8re%20Release)](https://github.com/CHATDOO/SonarGG/releases/latest)
 [![.NET 8.0](https://img.shields.io/badge/.NET-8.0-blue.svg)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/Plateforme-Windows%2010%20%2F%2011%20x64-0078D6.svg)](https://www.microsoft.com/windows)
@@ -109,7 +110,7 @@ L'exécutable compilé sera disponible dans :
 
 ## 🌊 Suppression de bruit IA (rxvoice)
 
-L'onglet **Studio Micro** pilote **rxvoice**, notre propre moteur de suppression de bruit (DeepFilterNet3 + chaîne vocale : coupe-bas, porte douce, de-esser, EQ, compresseur, AGC, limiteur). Il s'installe comme effet audio Windows (APO) sur le micro physique : toutes les applications (Discord, OBS, jeux…) reçoivent la voix nettoyée. Il remplace par défaut le « ClearCast AI » de SteelSeries (ancien chemin réactivable avec `HKCU\Software\SonarGG\UseLegacyClearCast = 1`).
+L'onglet **Studio Micro** pilote [**rxvoice**](https://github.com/CHATDOO/rxvoice), notre propre moteur open source de suppression de bruit (DeepFilterNet3 + chaîne vocale : coupe-bas, porte douce, de-esser, EQ, compresseur, AGC, limiteur). Il s'installe comme effet audio Windows (APO) sur le micro physique : toutes les applications (Discord, OBS, jeux…) reçoivent la voix nettoyée. Il remplace par défaut le « ClearCast AI » de SteelSeries (ancien chemin réactivable avec `HKCU\Software\SonarGG\UseLegacyClearCast = 1`).
 
 - **Installer / Désinstaller** depuis l'interface (autorisation administrateur Windows). La désinstallation remet les réglages audio du micro exactement comme avant. Option « Retirer Blue VO!CE » (effet du fabricant sauvegardé puis restauré).
 - Si l'effet ne se charge pas, l'interface propose le **mode compatibilité** (emplacement SFX).

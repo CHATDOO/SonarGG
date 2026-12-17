@@ -3,6 +3,7 @@
 > **High-Performance Virtual Audio Mixer, Per-App Routing & DSP Suite for Windows**  
 > *Low-latency, native C# audio engine designed for gamers, streamers, and audio enthusiasts.*
 
+[![CI](https://github.com/CHATDOO/SonarGG/actions/workflows/ci.yml/badge.svg)](https://github.com/CHATDOO/SonarGG/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/CHATDOO/SonarGG?color=00c853&label=Latest%20Release)](https://github.com/CHATDOO/SonarGG/releases/latest)
 [![.NET 8.0](https://img.shields.io/badge/.NET-8.0-blue.svg)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-0078D6.svg)](https://www.microsoft.com/windows)
@@ -118,7 +119,7 @@ The compiled binary will be located at:
 
 ## 🧠 AI Noise Suppression (rxvoice)
 
-The **Studio Mic** tab drives **rxvoice**, our own noise-suppression engine (DeepFilterNet3 + voice chain: high-pass, soft expander, de-esser, EQ, compressor, AGC, limiter). It installs as a Windows audio effect (APO) on the physical microphone, so every application (Discord, OBS, games...) receives the cleaned voice. By default it replaces SteelSeries "ClearCast AI" (the legacy path remains available with `HKCU\Software\SonarGG\UseLegacyClearCast = 1`).
+The **Studio Mic** tab drives [**rxvoice**](https://github.com/CHATDOO/rxvoice), our own open-source noise-suppression engine (DeepFilterNet3 + voice chain: high-pass, soft expander, de-esser, EQ, compressor, AGC, limiter). It installs as a Windows audio effect (APO) on the physical microphone, so every application (Discord, OBS, games...) receives the cleaned voice. By default it replaces SteelSeries "ClearCast AI" (the legacy path remains available with `HKCU\Software\SonarGG\UseLegacyClearCast = 1`).
 
 - **Install / uninstall** from the UI (requests Windows administrator elevation). Uninstalling restores the microphone's original audio settings exactly. Optional "Remove Blue VO!CE" (the vendor effect is backed up, then restored).
 - If the effect does not load, the UI offers a **compatibility mode** (SFX slot).
